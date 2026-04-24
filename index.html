@@ -54,8 +54,8 @@ a{color:inherit;text-decoration:none}
   repeating-linear-gradient(45deg,rgba(255,92,0,.05) 0 2px,transparent 2px 14px);
   pointer-events:none;opacity:.6}
 .hero .brand{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:8px}
-.hero .shield{width:104px;height:104px;border-radius:24px;background:var(--orange);display:grid;place-items:center;box-shadow:0 14px 40px rgba(255,92,0,.45),inset 0 0 0 3px rgba(0,0,0,.15);overflow:hidden}
-.hero .shield img{width:100%;height:100%;object-fit:cover}
+.hero .shield{width:112px;height:112px;display:grid;place-items:center;filter:drop-shadow(0 14px 30px rgba(255,92,0,.45))}
+.hero .shield svg{width:100%;height:100%}
 .hero .brand h1{font-family:'Archivo Black';font-size:26px;letter-spacing:-.01em;line-height:.95;margin:0}
 .hero .brand h1 b{color:var(--orange)}
 .hero .brand .tag{font-size:10px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase;font-weight:700}
@@ -97,12 +97,12 @@ a{color:inherit;text-decoration:none}
 .pos-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--pc) 20%,transparent);color:var(--pc);text-transform:uppercase}
 
 /* Player row */
-.prow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;position:relative;overflow:hidden}
+.prow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 12px 12px 16px;position:relative;overflow:hidden;min-height:58px}
 .prow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pc)}
-.prow .num{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--pc) 18%,transparent);color:var(--pc);display:grid;place-items:center;font-weight:800;font-size:14px}
-.prow .name{flex:1;min-width:0}
-.prow .name b{display:block;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prow .name span{color:var(--muted);font-size:11px}
+.prow .num{width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--pc) 18%,transparent);color:var(--pc);display:grid;place-items:center;font-weight:800;font-size:14px;flex-shrink:0}
+.prow .name{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;justify-content:center}
+.prow .name b{display:block;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+.prow .name span{color:var(--muted);font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Check */
 .chk{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--border);background:var(--card2);display:grid;place-items:center;flex-shrink:0;transition:.15s}
@@ -230,6 +230,7 @@ hr{border:0;border-top:1px solid var(--border);margin:12px 0}
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+<script src="https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 
 <script type="text/babel" data-presets="react">
 const { useState, useEffect, useMemo, useRef, useCallback } = React;
@@ -391,7 +392,24 @@ const TBar=({left,center,right})=> (
   </div>
 );
 
-const Logo=()=> <div className="logo"><img src="https://i.postimg.cc/sXGTPVyV/respeten-rangos-logo.png" alt=""/></div>;
+const RRShield=({size=38,bg=true})=>(
+  <svg width={size} height={size} viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    {bg && <rect x="0" y="0" width="100" height="100" rx="20" fill="#FF5C00"/>}
+    <path d="M50 10 L86 22 L86 58 C86 76 70 88 50 92 C30 88 14 76 14 58 L14 22 Z" fill="#0D0D0D"/>
+    <path d="M50 16 L80 26 L80 56 C80 71 67 82 50 86 C33 82 20 71 20 56 L20 26 Z" fill="#FACC15"/>
+    <polygon points="50,22 54,36 40,30" fill="#0D0D0D" opacity=".3"/>
+    <polygon points="50,22 46,36 60,30" fill="#0D0D0D" opacity=".3"/>
+    <path d="M34 22 L38 28 L44 20 L50 26 L56 20 L62 28 L66 22 L66 32 L34 32 Z" fill="#0D0D0D"/>
+    <circle cx="50" cy="54" r="18" fill="#FFF"/>
+    <path d="M50 40 L58 46 L55 56 L45 56 L42 46 Z" fill="#0D0D0D"/>
+    <path d="M50 40 L50 36 M58 46 L64 43 M55 56 L60 62 M45 56 L40 62 M42 46 L36 43" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round"/>
+    <rect x="18" y="70" width="64" height="14" fill="#0D0D0D"/>
+    <text x="50" y="81" textAnchor="middle" fontFamily="Archivo Black, Arial Black, sans-serif" fontSize="10" fontWeight="900" fill="#FFF" letterSpacing=".5">RANGOS</text>
+    <rect x="42" y="85" width="16" height="8" fill="#FACC15"/>
+    <text x="50" y="91.5" textAnchor="middle" fontFamily="Archivo Black, Arial Black, sans-serif" fontSize="6" fontWeight="900" fill="#0D0D0D">FC</text>
+  </svg>
+);
+const Logo=()=> <div className="logo" style={{background:"transparent",padding:0}}><RRShield size={38} bg={true}/></div>;
 
 // ============ MODAL ============
 const Modal=({title,onClose,children})=>{
@@ -453,7 +471,7 @@ function HomeScreen({state,setState,go}){
     <div className="pad">
       <div className="hero">
         <div className="brand">
-          <div className="shield"><img src="https://i.postimg.cc/sXGTPVyV/respeten-rangos-logo.png" alt="Respeten Rangos FC"/></div>
+          <div className="shield"><RRShield size={104} bg={false}/></div>
           <h1>RESPETEN RANGOS <b>FC</b></h1>
           <div className="tag">DESDE 2015 · AMATEUR</div>
         </div>
@@ -480,7 +498,7 @@ function HomeScreen({state,setState,go}){
             <div><b>{countdown.d}</b><span>DÍAS</span></div>
             <div><b>{countdown.h}</b><span>HS</span></div>
             <div><b>{countdown.m}</b><span>MIN</span></div>
-            <div><b>{fmtMoneyK(Math.round((next.cost||0)/Math.max(availables,1)))}</b><span>C/U</span></div>
+            <div><b>{fmtMoney(Math.round((next.cost||0)/Math.max(availables,1)))}</b><span>C/U</span></div>
           </div>}
           <button className="btn primary block mt14" onClick={()=>go("matchDetail",{matchId:next.id})}>CONFIRMAR DISPONIBILIDAD →</button>
         </div>
@@ -599,6 +617,8 @@ function MatchesScreen({state,setState,go}){
                 <div className="date"><b>{d.getDate().toString().padStart(2,"0")}</b><span>{MESES[d.getMonth()]}</span></div>
                 <div className="vs"><b>VS {m.rival}</b><span>{m.time} · Cancha {m.field} · F{m.matchday}</span></div>
                 <div className="paybtn" style={{background:"var(--card2)",color:"var(--orange)",border:"1px solid var(--orange)"}}>{av}/{state.players.length}</div>
+                <button className="btn sm ghost" onClick={e=>{e.stopPropagation();setMatchModal(m)}} title="Editar"><Icon name="pencil" size={14}/></button>
+                <button className="btn sm danger" onClick={e=>{e.stopPropagation();deleteMatch(m.id)}} title="Eliminar"><Icon name="trash" size={14}/></button>
               </div>
             );
           })}
@@ -608,16 +628,13 @@ function MatchesScreen({state,setState,go}){
         <div className="col g8">
           {played.length===0 && <div className="card ghost"><div className="muted" style={{textAlign:"center",padding:"8px"}}>Sin partidos jugados</div></div>}
           {played.map(m=>{
-            const gf=m.goalsFor||0, gc=m.goalsAgainst||0;
-            const r = gf>gc?"G":(gf===gc?"E":"P");
-            const scoreClass = r==="G"?"win":(r==="E"?"draw":"loss");
             const d=new Date(m.date+"T00:00:00");
             return (
               <div key={m.id} className="mrow" onClick={()=>go("matchDetail",{matchId:m.id})}>
                 <div className="date"><b>{d.getDate().toString().padStart(2,"0")}</b><span>{MESES[d.getMonth()]}</span></div>
-                <div className={"rbadge "+r}>{r}</div>
                 <div className="vs"><b>VS {m.rival}</b><span>Fecha {m.matchday} · Cancha {m.field}</span></div>
-                <div className={"score "+scoreClass}>{gf}-{gc}</div>
+                <button className="btn sm ghost" onClick={e=>{e.stopPropagation();setMatchModal(m)}} title="Editar"><Icon name="pencil" size={14}/></button>
+                <button className="btn sm danger" onClick={e=>{e.stopPropagation();deleteMatch(m.id)}} title="Eliminar"><Icon name="trash" size={14}/></button>
               </div>
             );
           })}
@@ -1103,9 +1120,9 @@ function CajaScreen({state,setState,go,matchId}){
       </div>
 
       <div className="mt14" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
-        <div className="card" style={{borderLeft:"3px solid var(--win)"}}><div className="muted upper" style={{fontSize:10}}>EFECTIVO</div><div className="display" style={{color:"var(--win)",fontSize:26}}>{fmtMoneyK(etf)}</div></div>
-        <div className="card" style={{borderLeft:"3px solid var(--def)"}}><div className="muted upper" style={{fontSize:10}}>TRANSFER</div><div className="display" style={{color:"var(--def)",fontSize:26}}>{fmtMoneyK(trns)}</div></div>
-        <div className="card" style={{borderLeft:"3px solid var(--loss)"}}><div className="muted upper" style={{fontSize:10}}>FALTA</div><div className="display" style={{color:"var(--loss)",fontSize:26}}>{fmtMoneyK(falta)}</div></div>
+        <div className="card" style={{borderLeft:"3px solid var(--win)"}}><div className="muted upper" style={{fontSize:10}}>EFECTIVO</div><div className="display" style={{color:"var(--win)",fontSize:26}}>{fmtMoney(etf)}</div></div>
+        <div className="card" style={{borderLeft:"3px solid var(--def)"}}><div className="muted upper" style={{fontSize:10}}>TRANSFER</div><div className="display" style={{color:"var(--def)",fontSize:26}}>{fmtMoney(trns)}</div></div>
+        <div className="card" style={{borderLeft:"3px solid var(--loss)"}}><div className="muted upper" style={{fontSize:10}}>FALTA</div><div className="display" style={{color:"var(--loss)",fontSize:26}}>{fmtMoney(falta)}</div></div>
         <div className="card" style={{borderLeft:"3px solid var(--orange)"}}><div className="muted upper" style={{fontSize:10}}>PAGARON</div><div className="display orange" style={{fontSize:26}}>{paidCount}/{avails.length}</div></div>
       </div>
 
@@ -1123,7 +1140,7 @@ function CajaScreen({state,setState,go,matchId}){
           </div>
         ))}
       </div>
-      <button className="btn outline block mt14" onClick={()=>exportCajaPNG(match,avails,perPlayer)}><Icon name="download" size={16}/> DESCARGAR PLANILLA</button>
+      <button className="btn outline block mt14" onClick={()=>exportCajaPDF(match,avails,perPlayer)}><Icon name="download" size={16}/> DESCARGAR PLANILLA PDF</button>
       <div style={{height:20}}/>
     </div>
   </>);
@@ -1194,9 +1211,9 @@ function MoneyScreen({state,setState,go}){
         <div className="card accent">
           <div className="display orange" style={{fontSize:42}}>{fmtMoney(Math.abs(neto))}</div>
           <div className="flex g10 mt10" style={{flexWrap:"wrap"}}>
-            <div><div className="muted upper" style={{fontSize:9}}>ENTRÓ</div><div className="display" style={{color:"var(--win)"}}>+{fmtMoneyK(entro)}</div></div>
-            <div><div className="muted upper" style={{fontSize:9}}>SALIÓ</div><div className="display" style={{color:"var(--loss)"}}>-{fmtMoneyK(salio)}</div></div>
-            <div><div className="muted upper" style={{fontSize:9}}>NETO</div><div className="display orange">{neto>=0?"+":"-"}{fmtMoneyK(Math.abs(neto))}</div></div>
+            <div><div className="muted upper" style={{fontSize:9}}>ENTRÓ</div><div className="display" style={{color:"var(--win)"}}>+{fmtMoney(entro)}</div></div>
+            <div><div className="muted upper" style={{fontSize:9}}>SALIÓ</div><div className="display" style={{color:"var(--loss)"}}>-{fmtMoney(salio)}</div></div>
+            <div><div className="muted upper" style={{fontSize:9}}>NETO</div><div className="display orange">{neto>=0?"+":"-"}{fmtMoney(Math.abs(neto))}</div></div>
           </div>
         </div>
 
@@ -1282,7 +1299,7 @@ function StatsInner({state,go}){
       ))}
       {sorted.length===0 && <div className="card ghost"><div className="muted" style={{textAlign:"center",padding:"8px"}}>Sin partidos jugados</div></div>}
     </div>
-    <button className="btn outline block mt14" onClick={()=>exportStatsPNG(champ,sorted)}><Icon name="download" size={16}/> EXPORTAR STATS</button>
+    <button className="btn outline block mt14" onClick={()=>exportStatsPDF(champ,sorted)}><Icon name="download" size={16}/> EXPORTAR STATS PDF</button>
   </>);
 }
 
@@ -1328,6 +1345,14 @@ function canvasBase({w=720,h=1280,title,sub}){
   return {c,x};
 }
 function download(c,name){c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click()})}
+function downloadPDF(canvas,name){
+  const jsPDF=(window.jspdf||{}).jsPDF;
+  if(!jsPDF){alert("jsPDF no cargó. Verificá conexión.");return;}
+  const landscape=canvas.width>canvas.height;
+  const pdf=new jsPDF({orientation:landscape?"l":"p",unit:"px",format:[canvas.width,canvas.height],hotfixes:["px_scaling"]});
+  pdf.addImage(canvas.toDataURL("image/png"),"PNG",0,0,canvas.width,canvas.height);
+  pdf.save(name);
+}
 
 function exportAvailsPNG(match){
   const avails=(match.players||[]).filter(p=>p.available);
@@ -1355,17 +1380,57 @@ function exportAvailsPNG(match){
   download(c,`disponibles_${match.rival}.png`);
 }
 
-function exportCajaPNG(match,avails,perPlayer){
-  const {c,x}=canvasBase({title:"CAJA · "+match.rival,sub:`${fmtMoney(match.cost)} · ${avails.length} jug · ${fmtMoney(perPlayer)}/u`});
-  let y=220;
-  avails.forEach(p=>{
-    x.fillStyle=p.paid?"#22C55E":"#EF4444";x.font="900 18px Archivo, system-ui";x.fillText(p.paid?"✓":"✗",30,y);
-    x.fillStyle="#F5F5F5";x.font="600 19px Archivo, system-ui";x.fillText(`#${p.number}  ${p.name}  ${p.paid?("· "+p.payMethod):"PENDIENTE"}`,70,y);y+=28;
+function exportCajaPDF(match,avails,perPlayer){
+  const W=720;
+  const HEADER=210;
+  const SUMMARY=120;
+  const ROW=34;
+  const FOOT=60;
+  const H=HEADER+SUMMARY+avails.length*ROW+FOOT+40;
+  const c=document.createElement("canvas"); c.width=W; c.height=H;
+  const x=c.getContext("2d");
+  x.fillStyle="#0D0D0D";x.fillRect(0,0,W,H);
+  x.fillStyle="#FF5C00";x.font="900 44px 'Archivo Black', system-ui";x.fillText("RESPETEN RANGOS FC",30,58);
+  x.fillStyle="#F5F5F5";x.font="900 36px 'Archivo Black', system-ui";x.fillText(`CAJA · VS ${match.rival}`,30,108);
+  x.fillStyle="#8A8A8A";x.font="600 18px Archivo, system-ui";x.fillText(`${fmtDateLong(match.date)} · ${match.time} · Cancha ${match.field}`,30,136);
+  // summary cards
+  const etf=avails.filter(p=>p.paid&&p.payMethod==="ETF").length*perPlayer;
+  const trns=avails.filter(p=>p.paid&&p.payMethod==="TRNS").length*perPlayer;
+  const falta=avails.filter(p=>!p.paid).length*perPlayer;
+  const cy=HEADER;
+  const boxes=[
+    {l:"COSTO TOTAL",v:fmtMoney(match.cost),col:"#FF5C00"},
+    {l:"C/U",v:fmtMoney(perPlayer),col:"#F5F5F5"},
+    {l:"EFECTIVO",v:fmtMoney(etf),col:"#22C55E"},
+    {l:"TRANSFER",v:fmtMoney(trns),col:"#3B82F6"},
+    {l:"FALTA",v:fmtMoney(falta),col:"#EF4444"},
+  ];
+  const bw=(W-60-(boxes.length-1)*8)/boxes.length;
+  boxes.forEach((b,i)=>{
+    const bx=30+i*(bw+8);
+    x.fillStyle="#1A1A1A";x.fillRect(bx,cy,bw,96);
+    x.fillStyle=b.col;x.fillRect(bx,cy,bw,3);
+    x.fillStyle="#8A8A8A";x.font="700 11px Archivo, system-ui";x.fillText(b.l,bx+10,cy+26);
+    x.fillStyle=b.col;x.font="900 20px 'Archivo Black', system-ui";x.fillText(b.v,bx+10,cy+66);
   });
-  download(c,`caja_${match.rival}.png`);
+  // list header
+  let y=HEADER+SUMMARY+10;
+  x.fillStyle="#FF5C00";x.font="900 18px 'Archivo Black', system-ui";x.fillText(`DETALLE · ${avails.length} jugadores`,30,y);y+=26;
+  avails.forEach(p=>{
+    x.fillStyle=p.paid?"#22C55E":"#EF4444";
+    x.font="900 20px Archivo, system-ui";x.fillText(p.paid?"✓":"✗",30,y);
+    x.fillStyle="#F5F5F5";x.font="600 19px Archivo, system-ui";
+    x.fillText(`#${p.number}  ${p.name}`,70,y);
+    x.fillStyle=p.paid?"#22C55E":"#EF4444";x.font="700 14px Archivo, system-ui";x.textAlign="right";
+    x.fillText(p.paid?p.payMethod:"PENDIENTE",W-30,y);x.textAlign="start";
+    y+=ROW;
+  });
+  x.fillStyle="#666";x.font="600 14px Archivo, system-ui";x.textAlign="center";
+  x.fillText("Generado "+new Date().toLocaleDateString("es-AR"),W/2,H-24);x.textAlign="start";
+  downloadPDF(c,`caja_${match.rival}.pdf`);
 }
 
-function exportStatsPNG(champ,rows){
+function exportStatsPDF(champ,rows){
   const total=computePlayerStats(champ).total;
   const W=960;
   const HEADER=220;
@@ -1434,7 +1499,7 @@ function exportStatsPNG(champ,rows){
   x.fillStyle="#666"; x.font="600 14px Archivo, system-ui"; x.textAlign="center";
   x.fillText("MIN = % promedio del partido jugado · Generado "+new Date().toLocaleDateString("es-AR"), W/2, H-24);
   x.textAlign="start";
-  download(c, `stats_${champ.name.replace(/\s+/g,"_")}.png`);
+  downloadPDF(c, `stats_${champ.name.replace(/\s+/g,"_")}.pdf`);
 }
 
 // ============ ROOT ============
