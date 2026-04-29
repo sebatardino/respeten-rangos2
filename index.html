@@ -278,9 +278,11 @@ const snapshotPlayers=(players)=>players.map(p=>({
 }));
 
 // ============ HELPERS ============
-const fmtMoney=n=>"$"+(n||0).toLocaleString("es-AR");
+const fmtMoney=n=>"$"+(n||0).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtMoneyInt=n=>"$"+(n||0).toLocaleString("es-AR",{maximumFractionDigits:0});
 const fmtMoneyK=n=>{const x=Math.round((n||0)/1000);return "$"+x+"K"};
 const MESES=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+const STAGES=["LIGA","8VOS","4TOS","SEMI","FINAL"];
 const DIAS=["DOM","LUN","MAR","MIE","JUE","VIE","SAB"];
 const fmtDate=(iso)=>{if(!iso)return"";const d=new Date(iso+"T00:00:00");return `${d.getDate().toString().padStart(2,"0")}/${(d.getMonth()+1).toString().padStart(2,"0")}`};
 const fmtDateLong=(iso)=>{if(!iso)return"";const d=new Date(iso+"T00:00:00");return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`};
@@ -360,10 +362,10 @@ function computePlayerStats(champ){
   return {total, rows: Object.values(map).map(r=>({
     ...r,
     asistPct: total?Math.round(r.asist/total*100):0,
-    titPct: total?Math.round(r.tit/total*100):0,
-    supPct: total?Math.round(r.sup/total*100):0,
-    minPct: total?Math.round(r.min/total):0, // % promedio del partido jugado
-    ovr: total?Math.round((r.asist/total*30)+(r.tit/total*40)+(r.min/total)*0.30 + (r.sup/total*15)):50
+    titPct: r.asist?Math.round(r.tit/r.asist*100):0,
+    supPct: r.asist?Math.round(r.sup/r.asist*100):0,
+    minPct: r.asist?Math.round(r.min/r.asist):0, // % promedio sobre partidos asistidos
+    ovr: total?Math.round((r.asist/total*30)+(r.asist?r.tit/r.asist*40:0)+(r.asist?r.min/r.asist:0)*0.30 + (r.asist?r.sup/r.asist*15:0)):50
   }))};
 }
 
@@ -485,7 +487,7 @@ function HomeScreen({state,setState,go}){
         <div className="card accent">
           <div className="flex between center">
             <div>
-              <div className="muted upper" style={{fontSize:10,marginBottom:4}}>FECHA {next.matchday||"—"}</div>
+              <div className="muted upper" style={{fontSize:10,marginBottom:4}}>{(next.stage&&next.stage!=="LIGA")?next.stage:`FECHA ${next.matchday||"—"}`}</div>
               <div className="display" style={{fontSize:30}}>{next.rival||"—"}</div>
               <div className="muted" style={{marginTop:4,fontSize:12}}>{fmtDateLong(next.date)} · {next.time} · Cancha {next.field||"—"}</div>
             </div>
@@ -615,7 +617,7 @@ function MatchesScreen({state,setState,go}){
             return (
               <div key={m.id} className="mrow" onClick={()=>go("matchDetail",{matchId:m.id})}>
                 <div className="date"><b>{d.getDate().toString().padStart(2,"0")}</b><span>{MESES[d.getMonth()]}</span></div>
-                <div className="vs"><b>VS {m.rival}</b><span>{m.time} · Cancha {m.field} · F{m.matchday}</span></div>
+                <div className="vs"><b>VS {m.rival}</b><span>{m.time} · Cancha {m.field} · {(m.stage&&m.stage!=="LIGA")?m.stage:"F"+m.matchday}</span></div>
                 <div className="paybtn" style={{background:"var(--card2)",color:"var(--orange)",border:"1px solid var(--orange)"}}>{av}/{state.players.length}</div>
                 <button className="btn sm ghost" onClick={e=>{e.stopPropagation();setMatchModal(m)}} title="Editar"><Icon name="pencil" size={14}/></button>
                 <button className="btn sm danger" onClick={e=>{e.stopPropagation();deleteMatch(m.id)}} title="Eliminar"><Icon name="trash" size={14}/></button>
@@ -632,7 +634,7 @@ function MatchesScreen({state,setState,go}){
             return (
               <div key={m.id} className="mrow" onClick={()=>go("matchDetail",{matchId:m.id})}>
                 <div className="date"><b>{d.getDate().toString().padStart(2,"0")}</b><span>{MESES[d.getMonth()]}</span></div>
-                <div className="vs"><b>VS {m.rival}</b><span>Fecha {m.matchday} · Cancha {m.field}</span></div>
+                <div className="vs"><b>VS {m.rival}</b><span>{(m.stage&&m.stage!=="LIGA")?m.stage:"Fecha "+m.matchday} · Cancha {m.field}</span></div>
                 <button className="btn sm ghost" onClick={e=>{e.stopPropagation();setMatchModal(m)}} title="Editar"><Icon name="pencil" size={14}/></button>
                 <button className="btn sm danger" onClick={e=>{e.stopPropagation();deleteMatch(m.id)}} title="Eliminar"><Icon name="trash" size={14}/></button>
               </div>
@@ -664,15 +666,17 @@ function MatchModal({data,onSave,onClose}){
   const [f,setF]=useState({
     id:data.id||null, rival:data.rival||"", date:data.date||"", time:data.time||"21:00",
     matchday:data.matchday||1, field:data.field||"", cost:data.cost||0,
+    stage:data.stage||"LIGA",
     goalsFor:data.goalsFor, goalsAgainst:data.goalsAgainst
   });
   const played = data.id && isPlayed(f);
   const up=(k,v)=>setF({...f,[k]:v});
   return (
     <Modal title={data.id?"Editar partido":"Nuevo partido"} onClose={onClose}>
-      <div className="row"><div className="field"><label>Rival</label><input className="input" value={f.rival} onChange={e=>up("rival",e.target.value.toUpperCase())}/></div><div className="field"><label>Fecha N°</label><input className="input" type="number" value={f.matchday} onChange={e=>up("matchday",+e.target.value)}/></div></div>
+      <div className="row"><div className="field"><label>Rival</label><input className="input" value={f.rival} onChange={e=>up("rival",e.target.value.toUpperCase())}/></div><div className="field"><label>Instancia</label><select className="select" value={f.stage} onChange={e=>up("stage",e.target.value)}>{STAGES.map(s=><option key={s} value={s}>{s}</option>)}</select></div></div>
+      <div className="row"><div className="field"><label>{f.stage==="LIGA"?"Fecha N°":"N°"}</label><input className="input" type="number" value={f.matchday} onChange={e=>up("matchday",+e.target.value)}/></div><div className="field"><label>Cancha</label><input className="input" value={f.field} onChange={e=>up("field",e.target.value)}/></div></div>
       <div className="row"><div className="field"><label>Fecha</label><input className="input" type="date" value={f.date} onChange={e=>up("date",e.target.value)}/></div><div className="field"><label>Hora</label><input className="input" type="time" value={f.time} onChange={e=>up("time",e.target.value)}/></div></div>
-      <div className="row"><div className="field"><label>Cancha</label><input className="input" value={f.field} onChange={e=>up("field",e.target.value)}/></div><div className="field"><label>Costo total $</label><input className="input" type="number" value={f.cost} onChange={e=>up("cost",+e.target.value)}/></div></div>
+      <div className="field" style={{marginBottom:10}}><label>Costo total $</label><input className="input" type="number" value={f.cost} onChange={e=>up("cost",+e.target.value)}/></div>
       {played && <div className="row"><div className="field"><label>Goles a favor</label><input className="input" type="number" value={f.goalsFor??""} onChange={e=>up("goalsFor",e.target.value===""?null:+e.target.value)}/></div><div className="field"><label>Goles en contra</label><input className="input" type="number" value={f.goalsAgainst??""} onChange={e=>up("goalsAgainst",e.target.value===""?null:+e.target.value)}/></div></div>}
       <button className="btn primary block mt14" onClick={()=>{if(!f.rival||!f.date||!f.time)return alert("Completá rival, fecha y hora");onSave(f)}}>{data.id?"GUARDAR":"CREAR PARTIDO"}</button>
     </Modal>
@@ -1095,7 +1099,7 @@ function CajaScreen({state,setState,go,matchId}){
     </>);
   }
   const avails = (match.players||[]).filter(p=>p.available);
-  const perPlayer = avails.length? Math.ceil((match.cost||0)/avails.length) : 0;
+  const perPlayer = avails.length? Math.round(((match.cost||0)/avails.length)*100)/100 : 0;
   const etf = avails.filter(p=>p.paid && p.payMethod==="ETF").reduce((a,p)=>a+perPlayer,0);
   const trns = avails.filter(p=>p.paid && p.payMethod==="TRNS").reduce((a,p)=>a+perPlayer,0);
   const paidCount = avails.filter(p=>p.paid).length;
@@ -1287,7 +1291,8 @@ function StatsInner({state,go}){
             <div className="display muted" style={{fontSize:14,width:20}}>{(i+1).toString().padStart(2,"0")}</div>
             <div className="num" style={{background:"color-mix(in srgb,var(--pc) 18%,transparent)",color:"var(--pc)",width:28,height:28,borderRadius:8,display:"grid",placeItems:"center",fontWeight:800}}>{r.player.number}</div>
             <div className="name grow"><b>{r.player.name}</b></div>
-            <div className="muted upper" style={{fontSize:10}}>{r.total}/{total} PJ</div>
+            <div className="muted upper" style={{fontSize:10}}>{r.asist}/{total} PJ</div>
+            <button className="btn sm ghost" title="Reporte" onClick={()=>exportPlayerReportPDF(champ,r.player.id)}><Icon name="download" size={14}/></button>
           </div>
           <div className="stat-grid">
             <div className="c"><small>ASIST</small><b>{r.asistPct}%</b><div className="sbar asist mt10"><span style={{width:r.asistPct+"%"}}/></div></div>
@@ -1300,6 +1305,7 @@ function StatsInner({state,go}){
       {sorted.length===0 && <div className="card ghost"><div className="muted" style={{textAlign:"center",padding:"8px"}}>Sin partidos jugados</div></div>}
     </div>
     <button className="btn outline block mt14" onClick={()=>exportStatsPDF(champ,sorted)}><Icon name="download" size={16}/> EXPORTAR STATS PDF</button>
+    <button className="btn outline block mt10" onClick={()=>exportAllPlayerReportsPDF(champ)}><Icon name="download" size={16}/> REPORTE COMPLETO POR JUGADOR</button>
   </>);
 }
 
@@ -1428,6 +1434,143 @@ function exportCajaPDF(match,avails,perPlayer){
   x.fillStyle="#666";x.font="600 14px Archivo, system-ui";x.textAlign="center";
   x.fillText("Generado "+new Date().toLocaleDateString("es-AR"),W/2,H-24);x.textAlign="start";
   downloadPDF(c,`caja_${match.rival}.pdf`);
+}
+
+function buildPlayerReportCanvas(champ, playerId){
+  const played = (champ.matches||[]).filter(isPlayed).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const rows = played.map(m=>{
+    const pp = (m.players||[]).find(x=>x.id===playerId);
+    return {
+      m,
+      stage: (m.stage&&m.stage!=="LIGA")?m.stage:"F"+m.matchday,
+      label: `VS ${m.rival}`,
+      date: fmtDateLong(m.date),
+      avail: !!pp?.available,
+      reason: pp?.unavReason||"",
+      starter: !!pp?.starter,
+      time: pp?.timePlayed||0,
+    };
+  });
+  const player = (played[0]?.players||[]).find(x=>x.id===playerId)
+              || (champ.matches||[]).flatMap(m=>m.players||[]).find(x=>x.id===playerId)
+              || {name:"—",number:"—",position:"—"};
+  const asist = rows.filter(r=>r.avail).length;
+  const totalP = rows.length;
+  const titGames = rows.filter(r=>r.avail && r.starter).length;
+  const supGames = rows.filter(r=>r.avail && !r.starter && r.time>0).length;
+  const avgMin = asist? Math.round(rows.filter(r=>r.avail).reduce((a,r)=>a+r.time,0)/asist) : 0;
+  const titPct = asist? Math.round(titGames/asist*100):0;
+  const supPct = asist? Math.round(supGames/asist*100):0;
+  const asistPct = totalP? Math.round(asist/totalP*100):0;
+  const POS_COL={ARQUERO:"#F59E0B",DEFENSOR:"#3B82F6",MEDIO:"#22C55E",DELANTERO:"#EF4444"};
+  const W=820;
+  const HEAD=240;
+  const ROW=46;
+  const FOOT=70;
+  const H=HEAD + Math.max(1,rows.length)*ROW + FOOT + 30;
+  const c=document.createElement("canvas"); c.width=W; c.height=H;
+  const x=c.getContext("2d");
+  x.fillStyle="#0D0D0D"; x.fillRect(0,0,W,H);
+  // header
+  x.fillStyle="#FF5C00"; x.font="900 36px 'Archivo Black', system-ui"; x.fillText("RESPETEN RANGOS FC", 30, 50);
+  x.fillStyle="#8A8A8A"; x.font="600 16px Archivo, system-ui"; x.fillText(`REPORTE · ${champ.name}`, 30, 78);
+  // player card
+  const pc = POS_COL[player.position]||"#FF5C00";
+  x.fillStyle="#1A1A1A"; x.fillRect(30,98,W-60,110);
+  x.fillStyle=pc; x.fillRect(30,98,5,110);
+  x.fillStyle=pc+"33"; x.fillRect(50,118,60,40);
+  x.fillStyle=pc; x.font="900 22px 'Archivo Black', system-ui"; x.textAlign="center"; x.fillText("#"+player.number, 80, 145); x.textAlign="start";
+  x.fillStyle="#F5F5F5"; x.font="900 28px 'Archivo Black', system-ui"; x.fillText(player.name, 130, 140);
+  x.fillStyle="#8A8A8A"; x.font="700 13px Archivo, system-ui"; x.fillText(player.position, 130, 162);
+  // metrics
+  const metrics=[
+    {l:"ASIST", v:`${asist}/${totalP}`, p:asistPct, col:"#FF5C00"},
+    {l:"TIT", v:`${titGames}/${asist}`, p:titPct, col:"#22C55E"},
+    {l:"SUP", v:`${supGames}/${asist}`, p:supPct, col:"#3B82F6"},
+    {l:"MIN", v:`${avgMin}%`, p:avgMin, col:"#FACC15"},
+  ];
+  const mw=(W-60-30)/4;
+  metrics.forEach((m,i)=>{
+    const mx = 50+i*(mw+10);
+    const my = 178;
+    x.fillStyle="#8A8A8A"; x.font="700 11px Archivo, system-ui"; x.fillText(m.l, mx, my-2);
+    x.fillStyle=m.col; x.font="900 18px 'Archivo Black', system-ui"; x.fillText(m.v, mx, my+14);
+    x.fillStyle="#2A2A2A"; x.fillRect(mx, my+20, mw-10, 6);
+    x.fillStyle=m.col; x.fillRect(mx, my+20, Math.min(1,m.p/100)*(mw-10), 6);
+  });
+  // table header
+  let y = HEAD;
+  x.fillStyle="#222"; x.fillRect(30,y-22,W-60,28);
+  x.fillStyle="#8A8A8A"; x.font="700 11px Archivo, system-ui";
+  x.fillText("FECHA",         40,  y-4);
+  x.fillText("PARTIDO",      130,  y-4);
+  x.fillText("INSTANCIA",    340,  y-4);
+  x.fillText("ASIST",        450,  y-4);
+  x.fillText("ROL",          540,  y-4);
+  x.fillText("% JUG",        630,  y-4);
+  x.fillText("MOTIVO",       710,  y-4);
+  rows.forEach((r,i)=>{
+    const yy = y + i*ROW;
+    if(i%2===1){ x.fillStyle="#141414"; x.fillRect(30,yy-2,W-60,ROW); }
+    x.fillStyle="#F5F5F5"; x.font="600 14px Archivo, system-ui";
+    x.fillText(r.date, 40, yy+22);
+    x.fillStyle="#F5F5F5"; x.font="800 14px Archivo, system-ui";
+    x.fillText(r.label, 130, yy+22);
+    x.fillStyle="#8A8A8A"; x.font="700 12px Archivo, system-ui";
+    x.fillText(r.stage, 340, yy+22);
+    // asist
+    x.fillStyle = r.avail?"#22C55E":"#EF4444";
+    x.font="900 14px 'Archivo Black', system-ui";
+    x.fillText(r.avail?"SÍ":"NO", 450, yy+22);
+    // rol
+    if(r.avail){
+      const rol = r.starter?"TITULAR":(r.time>0?"SUPLENTE":"NO JUGÓ");
+      x.fillStyle = r.starter?"#FACC15":(r.time>0?"#3B82F6":"#666");
+      x.font="800 13px Archivo, system-ui";
+      x.fillText(rol, 540, yy+22);
+      // % jug
+      x.fillStyle="#F5F5F5"; x.font="900 14px 'Archivo Black', system-ui";
+      x.fillText(r.time+"%", 630, yy+22);
+    } else {
+      x.fillStyle="#666"; x.font="700 12px Archivo, system-ui";
+      x.fillText("—", 540, yy+22);
+      x.fillText("—", 630, yy+22);
+      // motivo
+      x.fillStyle="#EF4444"; x.font="700 12px Archivo, system-ui";
+      x.fillText(r.reason||"—", 710, yy+22);
+    }
+  });
+  if(rows.length===0){
+    x.fillStyle="#666"; x.font="600 14px Archivo, system-ui"; x.textAlign="center";
+    x.fillText("Sin partidos jugados en este campeonato", W/2, y+30); x.textAlign="start";
+  }
+  // foot
+  x.fillStyle="#666"; x.font="600 12px Archivo, system-ui"; x.textAlign="center";
+  x.fillText("% TIT y % SUP calculados sobre partidos asistidos · Generado "+new Date().toLocaleDateString("es-AR"), W/2, H-24);
+  x.textAlign="start";
+  return c;
+}
+function exportPlayerReportPDF(champ, playerId){
+  const c = buildPlayerReportCanvas(champ, playerId);
+  const player = (champ.matches||[]).flatMap(m=>m.players||[]).find(p=>p.id===playerId) || {name:"jugador"};
+  downloadPDF(c, `reporte_${player.name.replace(/\s+/g,"_")}_${champ.name.replace(/\s+/g,"_")}.pdf`);
+}
+function exportAllPlayerReportsPDF(champ){
+  const jsPDF=(window.jspdf||{}).jsPDF;
+  if(!jsPDF){alert("jsPDF no cargó.");return;}
+  const ids = Array.from(new Set((champ.matches||[]).flatMap(m=>(m.players||[]).map(p=>p.id))));
+  if(!ids.length){alert("No hay jugadores."); return;}
+  let pdf=null;
+  ids.forEach((id,i)=>{
+    const c = buildPlayerReportCanvas(champ, id);
+    if(i===0){
+      pdf = new jsPDF({orientation: c.width>c.height?"l":"p", unit:"px", format:[c.width,c.height], hotfixes:["px_scaling"]});
+    } else {
+      pdf.addPage([c.width,c.height], c.width>c.height?"l":"p");
+    }
+    pdf.addImage(c.toDataURL("image/png"),"PNG",0,0,c.width,c.height);
+  });
+  pdf.save(`reportes_jugadores_${champ.name.replace(/\s+/g,"_")}.pdf`);
 }
 
 function exportStatsPDF(champ,rows){
